@@ -1,265 +1,110 @@
-# CarbonConstruct MCP Server
+# MCP TypeScript SDK ![NPM Version](https://img.shields.io/npm/v/%40modelcontextprotocol%2Fsdk)
 
-**Construction carbon intelligence for Large Language Models.**
+TypeScript implementation of the Model Context Protocol (MCP), providing both client and server capabilities for integrating with LLM surfaces.
 
-Built by a builder with 17 years of real construction experience. Not consultant models—actual site knowledge turned into infrastructure that works.
+## Overview
 
-## What This Is
+The Model Context Protocol allows applications to provide context for LLMs in a standardized way, separating the concerns of providing context from the actual LLM interaction. This TypeScript SDK implements the full MCP specification, making it easy to:
 
-A Model Context Protocol (MCP) server that gives Claude and other LLMs access to verified construction carbon data, EPD databases, and compliance tools.
+- Build MCP clients that can connect to any MCP server
+- Create MCP servers that expose resources, prompts and tools
+- Use standard transports like stdio and SSE
+- Handle all MCP protocol messages and lifecycle events
 
-**8 Professional Tools:**
-- Material carbon calculation with verified EPD factors
-- 4,600+ materials database (demo included, full version available)
-- EPD data lookup and verification
-- Scope 3 downstream emissions (A4-A5, C1-C4)
-- Compliance reporting (Green Star, NABERS, NCC Section J)
-- Project carbon estimation
-- Material alternatives comparison
-- Carbon budget tracking
+## Installation
 
-## Why This Exists
-
-Every carbon calculator I've used was built by people who've never stepped on a construction site. They don't know which materials matter, where waste actually happens, or what carbon factors you can actually trust.
-
-This server contains real data from real projects. Every factor has a source. Every waste percentage comes from documented site performance. Every EPD is verified.
-
-**That's the difference.**
+```bash
+npm install @modelcontextprotocol/sdk
+```
 
 ## Quick Start
 
-### Installation
+### Creating a Client
 
-```bash
-npm install -g @carbonconstruct/mcp-server
-```
+```typescript
+import { Client } from "@modelcontextprotocol/sdk/client";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio";
 
-### Configure Claude Desktop
+const transport = new StdioClientTransport({
+  command: "path/to/server",
+});
 
-Add to your Claude Desktop config:
+const client = new Client({
+  name: "example-client",
+  version: "1.0.0",
+});
 
-**MacOS**: `~/Library/Application Support/Claude/claude_desktop_config.json`
-**Windows**: `%APPDATA%/Claude/claude_desktop_config.json`
+await client.connect(transport);
 
-```json
-{
-  "mcpServers": {
-    "carbonconstruct": {
-      "command": "carbonconstruct-mcp"
+// List available resources
+const resources = await client.request(
+  { method: "resources/list" },
+  ListResourcesResultSchema
+);
+
+// Read a specific resource
+const resourceContent = await client.request(
+  {
+    method: "resources/read",
+    params: {
+      uri: "file:///example.txt"
     }
+  },
+  ReadResourceResultSchema
+);
+```
+
+### Creating a Server
+
+```typescript
+import { Server } from "@modelcontextprotocol/sdk/server";
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio";
+
+const server = new Server({
+  name: "example-server",
+  version: "1.0.0",
+});
+
+server.setRequestHandler(ListResourcesRequestSchema, async () => {
+  return {
+    resources: [
+      {
+        uri: "file:///example.txt",
+        name: "Example Resource",
+      },
+    ],
+  };
+});
+
+server.setRequestHandler(ReadResourceRequestSchema, async (request) => {
+  if (request.params.uri === "file:///example.txt") {
+    return {
+      contents: [
+        {
+          uri: "file:///example.txt",
+          mimeType: "text/plain",
+          text: "This is the content of the example resource.",
+        },
+      ],
+    };
+  } else {
+    throw new Error("Resource not found");
   }
-}
+});
+
+const transport = new StdioServerTransport();
+await server.connect(transport);
 ```
 
-Restart Claude Desktop. You'll see a 🔨 icon when the server connects.
+## Documentation
 
-## Example Usage
-
-**In Claude:**
-
-```
-Calculate the carbon footprint of 150m3 of 32MPa concrete for a commercial project.
-```
-
-```
-Search your materials database for low-carbon steel alternatives.
-```
-
-```
-Generate a Green Star compliance report for my project with these materials: [list].
-```
-
-```
-Compare the carbon impact of using timber vs concrete for my structural system.
-```
-
-## Tool Reference
-
-### 1. calculate_material_carbon
-
-Calculate embodied carbon with verified EPD factors.
-
-```typescript
-{
-  material_name: "Concrete 32MPa",
-  quantity: 150,
-  unit: "m3",
-  include_waste: true,
-  project_type: "commercial"
-}
-```
-
-Returns production carbon (A1-A3), waste factors, EPD sources, and context (equivalent trees, car km).
-
-### 2. search_material_database
-
-Search 4,600+ materials with filters.
-
-```typescript
-{
-  query: "steel",
-  category: "steel",
-  max_carbon: 2.0,
-  limit: 20
-}
-```
-
-### 3. get_epd_data
-
-Retrieve detailed EPD information.
-
-```typescript
-{
-  product_name: "Concrete 32MPa",
-  manufacturer: "Boral"
-}
-```
-
-### 4. calculate_scope3_downstream
-
-Calculate transport, waste, and end-of-life emissions.
-
-```typescript
-{
-  material_name: "Structural Steel",
-  quantity: 25000,
-  unit: "kg",
-  transport_distance_km: 450,
-  transport_mode: "truck",
-  waste_to_landfill_percent: 5,
-  end_of_life_scenario: "recycle"
-}
-```
-
-### 5. generate_compliance_report
-
-Generate Green Star, NABERS, or NCC Section J reports.
-
-```typescript
-{
-  project_name: "Brisbane Commercial Tower",
-  standard: "green_star",
-  materials_list: [...],
-  target_rating: "5 Star"
-}
-```
-
-### 6. estimate_project_carbon
-
-Early-stage carbon footprinting from benchmarks.
-
-```typescript
-{
-  project_type: "commercial",
-  gross_floor_area_m2: 8500,
-  stories: 12,
-  structure_type: "concrete",
-  cladding_type: "glass"
-}
-```
-
-### 7. compare_material_alternatives
-
-Find lower-carbon substitutes.
-
-```typescript
-{
-  base_material: "Concrete 40MPa",
-  quantity: 200,
-  unit: "m3",
-  max_cost_increase_percent: 10
-}
-```
-
-### 8. track_carbon_budget
-
-Monitor carbon budget compliance.
-
-```typescript
-{
-  project_name: "Office Fitout",
-  total_budget_kgco2e: 250000,
-  materials_used: [...],
-  stage: "procurement"
-}
-```
-
-## Data Sources
-
-All carbon factors are sourced from:
-
-- **EPD Australasia** - Verified Australian Environmental Product Declarations
-- **EC3 Database** - Global construction carbon database
-- **United Facade Projects** - Real project data from 17 years of construction
-- **Industry Standards** - Think Brick Australia, FWPA, WorldSteel
-
-Every factor includes full source attribution. No black boxes.
-
-## Technology
-
-- **TypeScript** with strict mode
-- **MCP SDK** 0.6.0
-- **Zod** validation
-- **Node 18+**
-
-Built following Anthropic's MCP best practices.
-
-## Extending
-
-### Connect Your Database
-
-Replace demo data with your Supabase instance:
-
-```typescript
-// src/data/materials-db.ts
-import { createClient } from '@supabase/supabase-js';
-
-const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_KEY);
-
-export async function searchMaterials(query: string) {
-  const { data } = await supabase
-    .from('materials')
-    .select('*')
-    .textSearch('name', query);
-  return data;
-}
-```
-
-### Add Regional Factors
-
-Extend carbon factors with local data:
-
-```typescript
-// src/data/carbon-factors.ts
-export const REGIONAL_ADJUSTMENTS = {
-  "Sydney": 1.05,  // Higher transport
-  "Brisbane": 1.0, // Baseline
-  "Perth": 1.15,   // Longer distances
-};
-```
+- [MCP Specification](https://modelcontextprotocol.github.io)
+- [Example Servers](https://github.com/modelcontextprotocol/example-servers)
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
-
-Built with the mcp-builder skill for maximum quality.
+Issues and pull requests are welcome on GitHub at https://github.com/modelcontextprotocol/typescript-sdk.
 
 ## License
 
-MIT License - See [LICENSE](LICENSE)
-
-## About
-
-Built by Steven, Director of United Facade Pty Ltd, with 17 years of construction experience across commercial, residential, and industrial projects in Queensland, Australia.
-
-**This isn't theory. This is infrastructure that actually works.**
-
-## Support
-
-- Issues: https://github.com/carbonconstruct/mcp-server/issues
-- Discussions: https://github.com/carbonconstruct/mcp-server/discussions
-- Email: steven@carbonconstruct.au (if available)
-
----
-
-**Carbon data you can trust, from someone who's built what you're building.**
+This project is licensed under the MIT License—see the [LICENSE](LICENSE) file for details.
