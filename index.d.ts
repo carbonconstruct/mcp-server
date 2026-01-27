@@ -1,773 +1,93 @@
-import { Protocol, ProtocolOptions, RequestOptions } from "../shared/protocol.js";
-import { Transport } from "../shared/transport.js";
-import { CallToolRequest, CallToolResultSchema, ClientCapabilities, ClientNotification, ClientRequest, ClientResult, CompatibilityCallToolResultSchema, CompleteRequest, GetPromptRequest, Implementation, ListPromptsRequest, ListResourcesRequest, ListResourceTemplatesRequest, ListToolsRequest, LoggingLevel, Notification, ReadResourceRequest, Request, Result, ServerCapabilities, SubscribeRequest, UnsubscribeRequest } from "../types.js";
-export type ClientOptions = ProtocolOptions & {
-    /**
-     * Capabilities to advertise as being supported by this client.
-     */
-    capabilities: ClientCapabilities;
-};
 /**
- * An MCP client on top of a pluggable transport.
+ * License for programmatically and manually incorporated
+ * documentation aka. `JSDoc` from https://github.com/nodejs/node/tree/master/doc
  *
- * The client will automatically begin the initialization flow with the server when connect() is called.
+ * Copyright Node.js contributors. All rights reserved.
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to
+ * deal in the Software without restriction, including without limitation the
+ * rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+ * sell copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
  *
- * To use with custom types, extend the base Request/Notification/Result types and pass them as type parameters:
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
  *
- * ```typescript
- * // Custom schemas
- * const CustomRequestSchema = RequestSchema.extend({...})
- * const CustomNotificationSchema = NotificationSchema.extend({...})
- * const CustomResultSchema = ResultSchema.extend({...})
- *
- * // Type aliases
- * type CustomRequest = z.infer<typeof CustomRequestSchema>
- * type CustomNotification = z.infer<typeof CustomNotificationSchema>
- * type CustomResult = z.infer<typeof CustomResultSchema>
- *
- * // Create typed client
- * const client = new Client<CustomRequest, CustomNotification, CustomResult>({
- *   name: "CustomClient",
- *   version: "1.0.0"
- * })
- * ```
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+ * IN THE SOFTWARE.
  */
-export declare class Client<RequestT extends Request = Request, NotificationT extends Notification = Notification, ResultT extends Result = Result> extends Protocol<ClientRequest | RequestT, ClientNotification | NotificationT, ClientResult | ResultT> {
-    private _clientInfo;
-    private _serverCapabilities?;
-    private _serverVersion?;
-    private _capabilities;
-    /**
-     * Initializes this client with the given name and version information.
-     */
-    constructor(_clientInfo: Implementation, options: ClientOptions);
-    protected assertCapability(capability: keyof ServerCapabilities, method: string): void;
-    connect(transport: Transport): Promise<void>;
-    /**
-     * After initialization has completed, this will be populated with the server's reported capabilities.
-     */
-    getServerCapabilities(): ServerCapabilities | undefined;
-    /**
-     * After initialization has completed, this will be populated with information about the server's name and version.
-     */
-    getServerVersion(): Implementation | undefined;
-    protected assertCapabilityForMethod(method: RequestT["method"]): void;
-    protected assertNotificationCapability(method: NotificationT["method"]): void;
-    protected assertRequestHandlerCapability(method: string): void;
-    ping(options?: RequestOptions): Promise<{
-        _meta?: import("zod").objectOutputType<{}, import("zod").ZodTypeAny, "passthrough"> | undefined;
-    }>;
-    complete(params: CompleteRequest["params"], options?: RequestOptions): Promise<import("zod").objectOutputType<import("zod").objectUtil.extendShape<{
-        _meta: import("zod").ZodOptional<import("zod").ZodObject<{}, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{}, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{}, import("zod").ZodTypeAny, "passthrough">>>;
-    }, {
-        completion: import("zod").ZodObject<{
-            values: import("zod").ZodArray<import("zod").ZodString, "many">;
-            total: import("zod").ZodOptional<import("zod").ZodNumber>;
-            hasMore: import("zod").ZodOptional<import("zod").ZodBoolean>;
-        }, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{
-            values: import("zod").ZodArray<import("zod").ZodString, "many">;
-            total: import("zod").ZodOptional<import("zod").ZodNumber>;
-            hasMore: import("zod").ZodOptional<import("zod").ZodBoolean>;
-        }, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{
-            values: import("zod").ZodArray<import("zod").ZodString, "many">;
-            total: import("zod").ZodOptional<import("zod").ZodNumber>;
-            hasMore: import("zod").ZodOptional<import("zod").ZodBoolean>;
-        }, import("zod").ZodTypeAny, "passthrough">>;
-    }>, import("zod").ZodTypeAny, "passthrough">>;
-    setLoggingLevel(level: LoggingLevel, options?: RequestOptions): Promise<{
-        _meta?: import("zod").objectOutputType<{}, import("zod").ZodTypeAny, "passthrough"> | undefined;
-    }>;
-    getPrompt(params: GetPromptRequest["params"], options?: RequestOptions): Promise<import("zod").objectOutputType<import("zod").objectUtil.extendShape<{
-        _meta: import("zod").ZodOptional<import("zod").ZodObject<{}, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{}, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{}, import("zod").ZodTypeAny, "passthrough">>>;
-    }, {
-        description: import("zod").ZodOptional<import("zod").ZodString>;
-        messages: import("zod").ZodArray<import("zod").ZodObject<{
-            role: import("zod").ZodEnum<["user", "assistant"]>;
-            content: import("zod").ZodUnion<[import("zod").ZodObject<{
-                type: import("zod").ZodLiteral<"text">;
-                text: import("zod").ZodString;
-            }, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{
-                type: import("zod").ZodLiteral<"text">;
-                text: import("zod").ZodString;
-            }, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{
-                type: import("zod").ZodLiteral<"text">;
-                text: import("zod").ZodString;
-            }, import("zod").ZodTypeAny, "passthrough">>, import("zod").ZodObject<{
-                type: import("zod").ZodLiteral<"image">;
-                data: import("zod").ZodString;
-                mimeType: import("zod").ZodString;
-            }, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{
-                type: import("zod").ZodLiteral<"image">;
-                data: import("zod").ZodString;
-                mimeType: import("zod").ZodString;
-            }, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{
-                type: import("zod").ZodLiteral<"image">;
-                data: import("zod").ZodString;
-                mimeType: import("zod").ZodString;
-            }, import("zod").ZodTypeAny, "passthrough">>, import("zod").ZodObject<{
-                type: import("zod").ZodLiteral<"resource">;
-                resource: import("zod").ZodUnion<[import("zod").ZodObject<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    text: import("zod").ZodString;
-                }>, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    text: import("zod").ZodString;
-                }>, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    text: import("zod").ZodString;
-                }>, import("zod").ZodTypeAny, "passthrough">>, import("zod").ZodObject<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    blob: import("zod").ZodString;
-                }>, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    blob: import("zod").ZodString;
-                }>, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    blob: import("zod").ZodString;
-                }>, import("zod").ZodTypeAny, "passthrough">>]>;
-            }, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{
-                type: import("zod").ZodLiteral<"resource">;
-                resource: import("zod").ZodUnion<[import("zod").ZodObject<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    text: import("zod").ZodString;
-                }>, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    text: import("zod").ZodString;
-                }>, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    text: import("zod").ZodString;
-                }>, import("zod").ZodTypeAny, "passthrough">>, import("zod").ZodObject<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    blob: import("zod").ZodString;
-                }>, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    blob: import("zod").ZodString;
-                }>, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    blob: import("zod").ZodString;
-                }>, import("zod").ZodTypeAny, "passthrough">>]>;
-            }, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{
-                type: import("zod").ZodLiteral<"resource">;
-                resource: import("zod").ZodUnion<[import("zod").ZodObject<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    text: import("zod").ZodString;
-                }>, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    text: import("zod").ZodString;
-                }>, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    text: import("zod").ZodString;
-                }>, import("zod").ZodTypeAny, "passthrough">>, import("zod").ZodObject<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    blob: import("zod").ZodString;
-                }>, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    blob: import("zod").ZodString;
-                }>, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    blob: import("zod").ZodString;
-                }>, import("zod").ZodTypeAny, "passthrough">>]>;
-            }, import("zod").ZodTypeAny, "passthrough">>]>;
-        }, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{
-            role: import("zod").ZodEnum<["user", "assistant"]>;
-            content: import("zod").ZodUnion<[import("zod").ZodObject<{
-                type: import("zod").ZodLiteral<"text">;
-                text: import("zod").ZodString;
-            }, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{
-                type: import("zod").ZodLiteral<"text">;
-                text: import("zod").ZodString;
-            }, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{
-                type: import("zod").ZodLiteral<"text">;
-                text: import("zod").ZodString;
-            }, import("zod").ZodTypeAny, "passthrough">>, import("zod").ZodObject<{
-                type: import("zod").ZodLiteral<"image">;
-                data: import("zod").ZodString;
-                mimeType: import("zod").ZodString;
-            }, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{
-                type: import("zod").ZodLiteral<"image">;
-                data: import("zod").ZodString;
-                mimeType: import("zod").ZodString;
-            }, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{
-                type: import("zod").ZodLiteral<"image">;
-                data: import("zod").ZodString;
-                mimeType: import("zod").ZodString;
-            }, import("zod").ZodTypeAny, "passthrough">>, import("zod").ZodObject<{
-                type: import("zod").ZodLiteral<"resource">;
-                resource: import("zod").ZodUnion<[import("zod").ZodObject<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    text: import("zod").ZodString;
-                }>, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    text: import("zod").ZodString;
-                }>, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    text: import("zod").ZodString;
-                }>, import("zod").ZodTypeAny, "passthrough">>, import("zod").ZodObject<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    blob: import("zod").ZodString;
-                }>, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    blob: import("zod").ZodString;
-                }>, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    blob: import("zod").ZodString;
-                }>, import("zod").ZodTypeAny, "passthrough">>]>;
-            }, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{
-                type: import("zod").ZodLiteral<"resource">;
-                resource: import("zod").ZodUnion<[import("zod").ZodObject<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    text: import("zod").ZodString;
-                }>, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    text: import("zod").ZodString;
-                }>, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    text: import("zod").ZodString;
-                }>, import("zod").ZodTypeAny, "passthrough">>, import("zod").ZodObject<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    blob: import("zod").ZodString;
-                }>, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    blob: import("zod").ZodString;
-                }>, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    blob: import("zod").ZodString;
-                }>, import("zod").ZodTypeAny, "passthrough">>]>;
-            }, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{
-                type: import("zod").ZodLiteral<"resource">;
-                resource: import("zod").ZodUnion<[import("zod").ZodObject<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    text: import("zod").ZodString;
-                }>, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    text: import("zod").ZodString;
-                }>, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    text: import("zod").ZodString;
-                }>, import("zod").ZodTypeAny, "passthrough">>, import("zod").ZodObject<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    blob: import("zod").ZodString;
-                }>, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    blob: import("zod").ZodString;
-                }>, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    blob: import("zod").ZodString;
-                }>, import("zod").ZodTypeAny, "passthrough">>]>;
-            }, import("zod").ZodTypeAny, "passthrough">>]>;
-        }, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{
-            role: import("zod").ZodEnum<["user", "assistant"]>;
-            content: import("zod").ZodUnion<[import("zod").ZodObject<{
-                type: import("zod").ZodLiteral<"text">;
-                text: import("zod").ZodString;
-            }, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{
-                type: import("zod").ZodLiteral<"text">;
-                text: import("zod").ZodString;
-            }, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{
-                type: import("zod").ZodLiteral<"text">;
-                text: import("zod").ZodString;
-            }, import("zod").ZodTypeAny, "passthrough">>, import("zod").ZodObject<{
-                type: import("zod").ZodLiteral<"image">;
-                data: import("zod").ZodString;
-                mimeType: import("zod").ZodString;
-            }, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{
-                type: import("zod").ZodLiteral<"image">;
-                data: import("zod").ZodString;
-                mimeType: import("zod").ZodString;
-            }, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{
-                type: import("zod").ZodLiteral<"image">;
-                data: import("zod").ZodString;
-                mimeType: import("zod").ZodString;
-            }, import("zod").ZodTypeAny, "passthrough">>, import("zod").ZodObject<{
-                type: import("zod").ZodLiteral<"resource">;
-                resource: import("zod").ZodUnion<[import("zod").ZodObject<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    text: import("zod").ZodString;
-                }>, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    text: import("zod").ZodString;
-                }>, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    text: import("zod").ZodString;
-                }>, import("zod").ZodTypeAny, "passthrough">>, import("zod").ZodObject<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    blob: import("zod").ZodString;
-                }>, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    blob: import("zod").ZodString;
-                }>, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    blob: import("zod").ZodString;
-                }>, import("zod").ZodTypeAny, "passthrough">>]>;
-            }, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{
-                type: import("zod").ZodLiteral<"resource">;
-                resource: import("zod").ZodUnion<[import("zod").ZodObject<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    text: import("zod").ZodString;
-                }>, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    text: import("zod").ZodString;
-                }>, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    text: import("zod").ZodString;
-                }>, import("zod").ZodTypeAny, "passthrough">>, import("zod").ZodObject<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    blob: import("zod").ZodString;
-                }>, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    blob: import("zod").ZodString;
-                }>, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    blob: import("zod").ZodString;
-                }>, import("zod").ZodTypeAny, "passthrough">>]>;
-            }, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{
-                type: import("zod").ZodLiteral<"resource">;
-                resource: import("zod").ZodUnion<[import("zod").ZodObject<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    text: import("zod").ZodString;
-                }>, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    text: import("zod").ZodString;
-                }>, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    text: import("zod").ZodString;
-                }>, import("zod").ZodTypeAny, "passthrough">>, import("zod").ZodObject<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    blob: import("zod").ZodString;
-                }>, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    blob: import("zod").ZodString;
-                }>, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<import("zod").objectUtil.extendShape<{
-                    uri: import("zod").ZodString;
-                    mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-                }, {
-                    blob: import("zod").ZodString;
-                }>, import("zod").ZodTypeAny, "passthrough">>]>;
-            }, import("zod").ZodTypeAny, "passthrough">>]>;
-        }, import("zod").ZodTypeAny, "passthrough">>, "many">;
-    }>, import("zod").ZodTypeAny, "passthrough">>;
-    listPrompts(params?: ListPromptsRequest["params"], options?: RequestOptions): Promise<import("zod").objectOutputType<import("zod").objectUtil.extendShape<import("zod").objectUtil.extendShape<{
-        _meta: import("zod").ZodOptional<import("zod").ZodObject<{}, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{}, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{}, import("zod").ZodTypeAny, "passthrough">>>;
-    }, {
-        nextCursor: import("zod").ZodOptional<import("zod").ZodString>;
-    }>, {
-        prompts: import("zod").ZodArray<import("zod").ZodObject<{
-            name: import("zod").ZodString;
-            description: import("zod").ZodOptional<import("zod").ZodString>;
-            arguments: import("zod").ZodOptional<import("zod").ZodArray<import("zod").ZodObject<{
-                name: import("zod").ZodString;
-                description: import("zod").ZodOptional<import("zod").ZodString>;
-                required: import("zod").ZodOptional<import("zod").ZodBoolean>;
-            }, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{
-                name: import("zod").ZodString;
-                description: import("zod").ZodOptional<import("zod").ZodString>;
-                required: import("zod").ZodOptional<import("zod").ZodBoolean>;
-            }, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{
-                name: import("zod").ZodString;
-                description: import("zod").ZodOptional<import("zod").ZodString>;
-                required: import("zod").ZodOptional<import("zod").ZodBoolean>;
-            }, import("zod").ZodTypeAny, "passthrough">>, "many">>;
-        }, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{
-            name: import("zod").ZodString;
-            description: import("zod").ZodOptional<import("zod").ZodString>;
-            arguments: import("zod").ZodOptional<import("zod").ZodArray<import("zod").ZodObject<{
-                name: import("zod").ZodString;
-                description: import("zod").ZodOptional<import("zod").ZodString>;
-                required: import("zod").ZodOptional<import("zod").ZodBoolean>;
-            }, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{
-                name: import("zod").ZodString;
-                description: import("zod").ZodOptional<import("zod").ZodString>;
-                required: import("zod").ZodOptional<import("zod").ZodBoolean>;
-            }, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{
-                name: import("zod").ZodString;
-                description: import("zod").ZodOptional<import("zod").ZodString>;
-                required: import("zod").ZodOptional<import("zod").ZodBoolean>;
-            }, import("zod").ZodTypeAny, "passthrough">>, "many">>;
-        }, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{
-            name: import("zod").ZodString;
-            description: import("zod").ZodOptional<import("zod").ZodString>;
-            arguments: import("zod").ZodOptional<import("zod").ZodArray<import("zod").ZodObject<{
-                name: import("zod").ZodString;
-                description: import("zod").ZodOptional<import("zod").ZodString>;
-                required: import("zod").ZodOptional<import("zod").ZodBoolean>;
-            }, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{
-                name: import("zod").ZodString;
-                description: import("zod").ZodOptional<import("zod").ZodString>;
-                required: import("zod").ZodOptional<import("zod").ZodBoolean>;
-            }, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{
-                name: import("zod").ZodString;
-                description: import("zod").ZodOptional<import("zod").ZodString>;
-                required: import("zod").ZodOptional<import("zod").ZodBoolean>;
-            }, import("zod").ZodTypeAny, "passthrough">>, "many">>;
-        }, import("zod").ZodTypeAny, "passthrough">>, "many">;
-    }>, import("zod").ZodTypeAny, "passthrough">>;
-    listResources(params?: ListResourcesRequest["params"], options?: RequestOptions): Promise<import("zod").objectOutputType<import("zod").objectUtil.extendShape<import("zod").objectUtil.extendShape<{
-        _meta: import("zod").ZodOptional<import("zod").ZodObject<{}, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{}, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{}, import("zod").ZodTypeAny, "passthrough">>>;
-    }, {
-        nextCursor: import("zod").ZodOptional<import("zod").ZodString>;
-    }>, {
-        resources: import("zod").ZodArray<import("zod").ZodObject<{
-            uri: import("zod").ZodString;
-            name: import("zod").ZodString;
-            description: import("zod").ZodOptional<import("zod").ZodString>;
-            mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-        }, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{
-            uri: import("zod").ZodString;
-            name: import("zod").ZodString;
-            description: import("zod").ZodOptional<import("zod").ZodString>;
-            mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-        }, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{
-            uri: import("zod").ZodString;
-            name: import("zod").ZodString;
-            description: import("zod").ZodOptional<import("zod").ZodString>;
-            mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-        }, import("zod").ZodTypeAny, "passthrough">>, "many">;
-    }>, import("zod").ZodTypeAny, "passthrough">>;
-    listResourceTemplates(params?: ListResourceTemplatesRequest["params"], options?: RequestOptions): Promise<import("zod").objectOutputType<import("zod").objectUtil.extendShape<import("zod").objectUtil.extendShape<{
-        _meta: import("zod").ZodOptional<import("zod").ZodObject<{}, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{}, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{}, import("zod").ZodTypeAny, "passthrough">>>;
-    }, {
-        nextCursor: import("zod").ZodOptional<import("zod").ZodString>;
-    }>, {
-        resourceTemplates: import("zod").ZodArray<import("zod").ZodObject<{
-            uriTemplate: import("zod").ZodString;
-            name: import("zod").ZodString;
-            description: import("zod").ZodOptional<import("zod").ZodString>;
-            mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-        }, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{
-            uriTemplate: import("zod").ZodString;
-            name: import("zod").ZodString;
-            description: import("zod").ZodOptional<import("zod").ZodString>;
-            mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-        }, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{
-            uriTemplate: import("zod").ZodString;
-            name: import("zod").ZodString;
-            description: import("zod").ZodOptional<import("zod").ZodString>;
-            mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-        }, import("zod").ZodTypeAny, "passthrough">>, "many">;
-    }>, import("zod").ZodTypeAny, "passthrough">>;
-    readResource(params: ReadResourceRequest["params"], options?: RequestOptions): Promise<import("zod").objectOutputType<import("zod").objectUtil.extendShape<{
-        _meta: import("zod").ZodOptional<import("zod").ZodObject<{}, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{}, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{}, import("zod").ZodTypeAny, "passthrough">>>;
-    }, {
-        contents: import("zod").ZodArray<import("zod").ZodUnion<[import("zod").ZodObject<import("zod").objectUtil.extendShape<{
-            uri: import("zod").ZodString;
-            mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-        }, {
-            text: import("zod").ZodString;
-        }>, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<import("zod").objectUtil.extendShape<{
-            uri: import("zod").ZodString;
-            mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-        }, {
-            text: import("zod").ZodString;
-        }>, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<import("zod").objectUtil.extendShape<{
-            uri: import("zod").ZodString;
-            mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-        }, {
-            text: import("zod").ZodString;
-        }>, import("zod").ZodTypeAny, "passthrough">>, import("zod").ZodObject<import("zod").objectUtil.extendShape<{
-            uri: import("zod").ZodString;
-            mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-        }, {
-            blob: import("zod").ZodString;
-        }>, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<import("zod").objectUtil.extendShape<{
-            uri: import("zod").ZodString;
-            mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-        }, {
-            blob: import("zod").ZodString;
-        }>, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<import("zod").objectUtil.extendShape<{
-            uri: import("zod").ZodString;
-            mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-        }, {
-            blob: import("zod").ZodString;
-        }>, import("zod").ZodTypeAny, "passthrough">>]>, "many">;
-    }>, import("zod").ZodTypeAny, "passthrough">>;
-    subscribeResource(params: SubscribeRequest["params"], options?: RequestOptions): Promise<{
-        _meta?: import("zod").objectOutputType<{}, import("zod").ZodTypeAny, "passthrough"> | undefined;
-    }>;
-    unsubscribeResource(params: UnsubscribeRequest["params"], options?: RequestOptions): Promise<{
-        _meta?: import("zod").objectOutputType<{}, import("zod").ZodTypeAny, "passthrough"> | undefined;
-    }>;
-    callTool(params: CallToolRequest["params"], resultSchema?: typeof CallToolResultSchema | typeof CompatibilityCallToolResultSchema, options?: RequestOptions): Promise<import("zod").objectOutputType<import("zod").objectUtil.extendShape<{
-        _meta: import("zod").ZodOptional<import("zod").ZodObject<{}, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{}, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{}, import("zod").ZodTypeAny, "passthrough">>>;
-    }, {
-        content: import("zod").ZodArray<import("zod").ZodUnion<[import("zod").ZodObject<{
-            type: import("zod").ZodLiteral<"text">;
-            text: import("zod").ZodString;
-        }, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{
-            type: import("zod").ZodLiteral<"text">;
-            text: import("zod").ZodString;
-        }, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{
-            type: import("zod").ZodLiteral<"text">;
-            text: import("zod").ZodString;
-        }, import("zod").ZodTypeAny, "passthrough">>, import("zod").ZodObject<{
-            type: import("zod").ZodLiteral<"image">;
-            data: import("zod").ZodString;
-            mimeType: import("zod").ZodString;
-        }, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{
-            type: import("zod").ZodLiteral<"image">;
-            data: import("zod").ZodString;
-            mimeType: import("zod").ZodString;
-        }, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{
-            type: import("zod").ZodLiteral<"image">;
-            data: import("zod").ZodString;
-            mimeType: import("zod").ZodString;
-        }, import("zod").ZodTypeAny, "passthrough">>, import("zod").ZodObject<{
-            type: import("zod").ZodLiteral<"resource">;
-            resource: import("zod").ZodUnion<[import("zod").ZodObject<import("zod").objectUtil.extendShape<{
-                uri: import("zod").ZodString;
-                mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-            }, {
-                text: import("zod").ZodString;
-            }>, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<import("zod").objectUtil.extendShape<{
-                uri: import("zod").ZodString;
-                mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-            }, {
-                text: import("zod").ZodString;
-            }>, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<import("zod").objectUtil.extendShape<{
-                uri: import("zod").ZodString;
-                mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-            }, {
-                text: import("zod").ZodString;
-            }>, import("zod").ZodTypeAny, "passthrough">>, import("zod").ZodObject<import("zod").objectUtil.extendShape<{
-                uri: import("zod").ZodString;
-                mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-            }, {
-                blob: import("zod").ZodString;
-            }>, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<import("zod").objectUtil.extendShape<{
-                uri: import("zod").ZodString;
-                mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-            }, {
-                blob: import("zod").ZodString;
-            }>, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<import("zod").objectUtil.extendShape<{
-                uri: import("zod").ZodString;
-                mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-            }, {
-                blob: import("zod").ZodString;
-            }>, import("zod").ZodTypeAny, "passthrough">>]>;
-        }, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{
-            type: import("zod").ZodLiteral<"resource">;
-            resource: import("zod").ZodUnion<[import("zod").ZodObject<import("zod").objectUtil.extendShape<{
-                uri: import("zod").ZodString;
-                mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-            }, {
-                text: import("zod").ZodString;
-            }>, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<import("zod").objectUtil.extendShape<{
-                uri: import("zod").ZodString;
-                mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-            }, {
-                text: import("zod").ZodString;
-            }>, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<import("zod").objectUtil.extendShape<{
-                uri: import("zod").ZodString;
-                mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-            }, {
-                text: import("zod").ZodString;
-            }>, import("zod").ZodTypeAny, "passthrough">>, import("zod").ZodObject<import("zod").objectUtil.extendShape<{
-                uri: import("zod").ZodString;
-                mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-            }, {
-                blob: import("zod").ZodString;
-            }>, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<import("zod").objectUtil.extendShape<{
-                uri: import("zod").ZodString;
-                mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-            }, {
-                blob: import("zod").ZodString;
-            }>, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<import("zod").objectUtil.extendShape<{
-                uri: import("zod").ZodString;
-                mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-            }, {
-                blob: import("zod").ZodString;
-            }>, import("zod").ZodTypeAny, "passthrough">>]>;
-        }, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{
-            type: import("zod").ZodLiteral<"resource">;
-            resource: import("zod").ZodUnion<[import("zod").ZodObject<import("zod").objectUtil.extendShape<{
-                uri: import("zod").ZodString;
-                mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-            }, {
-                text: import("zod").ZodString;
-            }>, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<import("zod").objectUtil.extendShape<{
-                uri: import("zod").ZodString;
-                mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-            }, {
-                text: import("zod").ZodString;
-            }>, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<import("zod").objectUtil.extendShape<{
-                uri: import("zod").ZodString;
-                mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-            }, {
-                text: import("zod").ZodString;
-            }>, import("zod").ZodTypeAny, "passthrough">>, import("zod").ZodObject<import("zod").objectUtil.extendShape<{
-                uri: import("zod").ZodString;
-                mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-            }, {
-                blob: import("zod").ZodString;
-            }>, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<import("zod").objectUtil.extendShape<{
-                uri: import("zod").ZodString;
-                mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-            }, {
-                blob: import("zod").ZodString;
-            }>, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<import("zod").objectUtil.extendShape<{
-                uri: import("zod").ZodString;
-                mimeType: import("zod").ZodOptional<import("zod").ZodString>;
-            }, {
-                blob: import("zod").ZodString;
-            }>, import("zod").ZodTypeAny, "passthrough">>]>;
-        }, import("zod").ZodTypeAny, "passthrough">>]>, "many">;
-        isError: import("zod").ZodOptional<import("zod").ZodDefault<import("zod").ZodBoolean>>;
-    }>, import("zod").ZodTypeAny, "passthrough"> | import("zod").objectOutputType<import("zod").objectUtil.extendShape<{
-        _meta: import("zod").ZodOptional<import("zod").ZodObject<{}, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{}, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{}, import("zod").ZodTypeAny, "passthrough">>>;
-    }, {
-        toolResult: import("zod").ZodUnknown;
-    }>, import("zod").ZodTypeAny, "passthrough">>;
-    listTools(params?: ListToolsRequest["params"], options?: RequestOptions): Promise<import("zod").objectOutputType<import("zod").objectUtil.extendShape<import("zod").objectUtil.extendShape<{
-        _meta: import("zod").ZodOptional<import("zod").ZodObject<{}, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{}, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{}, import("zod").ZodTypeAny, "passthrough">>>;
-    }, {
-        nextCursor: import("zod").ZodOptional<import("zod").ZodString>;
-    }>, {
-        tools: import("zod").ZodArray<import("zod").ZodObject<{
-            name: import("zod").ZodString;
-            description: import("zod").ZodOptional<import("zod").ZodString>;
-            inputSchema: import("zod").ZodObject<{
-                type: import("zod").ZodLiteral<"object">;
-                properties: import("zod").ZodOptional<import("zod").ZodObject<{}, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{}, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{}, import("zod").ZodTypeAny, "passthrough">>>;
-            }, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{
-                type: import("zod").ZodLiteral<"object">;
-                properties: import("zod").ZodOptional<import("zod").ZodObject<{}, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{}, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{}, import("zod").ZodTypeAny, "passthrough">>>;
-            }, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{
-                type: import("zod").ZodLiteral<"object">;
-                properties: import("zod").ZodOptional<import("zod").ZodObject<{}, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{}, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{}, import("zod").ZodTypeAny, "passthrough">>>;
-            }, import("zod").ZodTypeAny, "passthrough">>;
-        }, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{
-            name: import("zod").ZodString;
-            description: import("zod").ZodOptional<import("zod").ZodString>;
-            inputSchema: import("zod").ZodObject<{
-                type: import("zod").ZodLiteral<"object">;
-                properties: import("zod").ZodOptional<import("zod").ZodObject<{}, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{}, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{}, import("zod").ZodTypeAny, "passthrough">>>;
-            }, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{
-                type: import("zod").ZodLiteral<"object">;
-                properties: import("zod").ZodOptional<import("zod").ZodObject<{}, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{}, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{}, import("zod").ZodTypeAny, "passthrough">>>;
-            }, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{
-                type: import("zod").ZodLiteral<"object">;
-                properties: import("zod").ZodOptional<import("zod").ZodObject<{}, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{}, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{}, import("zod").ZodTypeAny, "passthrough">>>;
-            }, import("zod").ZodTypeAny, "passthrough">>;
-        }, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{
-            name: import("zod").ZodString;
-            description: import("zod").ZodOptional<import("zod").ZodString>;
-            inputSchema: import("zod").ZodObject<{
-                type: import("zod").ZodLiteral<"object">;
-                properties: import("zod").ZodOptional<import("zod").ZodObject<{}, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{}, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{}, import("zod").ZodTypeAny, "passthrough">>>;
-            }, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{
-                type: import("zod").ZodLiteral<"object">;
-                properties: import("zod").ZodOptional<import("zod").ZodObject<{}, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{}, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{}, import("zod").ZodTypeAny, "passthrough">>>;
-            }, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{
-                type: import("zod").ZodLiteral<"object">;
-                properties: import("zod").ZodOptional<import("zod").ZodObject<{}, "passthrough", import("zod").ZodTypeAny, import("zod").objectOutputType<{}, import("zod").ZodTypeAny, "passthrough">, import("zod").objectInputType<{}, import("zod").ZodTypeAny, "passthrough">>>;
-            }, import("zod").ZodTypeAny, "passthrough">>;
-        }, import("zod").ZodTypeAny, "passthrough">>, "many">;
-    }>, import("zod").ZodTypeAny, "passthrough">>;
-    sendRootsListChanged(): Promise<void>;
-}
-//# sourceMappingURL=index.d.ts.map
+
+// NOTE: These definitions support Node.js and TypeScript 5.7+.
+
+// Reference required TypeScript libs:
+/// <reference lib="es2020" />
+
+// TypeScript backwards-compatibility definitions:
+/// <reference path="compatibility/index.d.ts" />
+
+// Definitions specific to TypeScript 5.7+:
+/// <reference path="globals.typedarray.d.ts" />
+/// <reference path="buffer.buffer.d.ts" />
+
+// Definitions for Node.js modules that are not specific to any version of TypeScript:
+/// <reference path="globals.d.ts" />
+/// <reference path="web-globals/abortcontroller.d.ts" />
+/// <reference path="web-globals/domexception.d.ts" />
+/// <reference path="web-globals/events.d.ts" />
+/// <reference path="web-globals/fetch.d.ts" />
+/// <reference path="assert.d.ts" />
+/// <reference path="assert/strict.d.ts" />
+/// <reference path="async_hooks.d.ts" />
+/// <reference path="buffer.d.ts" />
+/// <reference path="child_process.d.ts" />
+/// <reference path="cluster.d.ts" />
+/// <reference path="console.d.ts" />
+/// <reference path="constants.d.ts" />
+/// <reference path="crypto.d.ts" />
+/// <reference path="dgram.d.ts" />
+/// <reference path="diagnostics_channel.d.ts" />
+/// <reference path="dns.d.ts" />
+/// <reference path="dns/promises.d.ts" />
+/// <reference path="domain.d.ts" />
+/// <reference path="events.d.ts" />
+/// <reference path="fs.d.ts" />
+/// <reference path="fs/promises.d.ts" />
+/// <reference path="http.d.ts" />
+/// <reference path="http2.d.ts" />
+/// <reference path="https.d.ts" />
+/// <reference path="inspector.generated.d.ts" />
+/// <reference path="module.d.ts" />
+/// <reference path="net.d.ts" />
+/// <reference path="os.d.ts" />
+/// <reference path="path.d.ts" />
+/// <reference path="perf_hooks.d.ts" />
+/// <reference path="process.d.ts" />
+/// <reference path="punycode.d.ts" />
+/// <reference path="querystring.d.ts" />
+/// <reference path="readline.d.ts" />
+/// <reference path="readline/promises.d.ts" />
+/// <reference path="repl.d.ts" />
+/// <reference path="sea.d.ts" />
+/// <reference path="stream.d.ts" />
+/// <reference path="stream/promises.d.ts" />
+/// <reference path="stream/consumers.d.ts" />
+/// <reference path="stream/web.d.ts" />
+/// <reference path="string_decoder.d.ts" />
+/// <reference path="test.d.ts" />
+/// <reference path="timers.d.ts" />
+/// <reference path="timers/promises.d.ts" />
+/// <reference path="tls.d.ts" />
+/// <reference path="trace_events.d.ts" />
+/// <reference path="tty.d.ts" />
+/// <reference path="url.d.ts" />
+/// <reference path="util.d.ts" />
+/// <reference path="v8.d.ts" />
+/// <reference path="vm.d.ts" />
+/// <reference path="wasi.d.ts" />
+/// <reference path="worker_threads.d.ts" />
+/// <reference path="zlib.d.ts" />
