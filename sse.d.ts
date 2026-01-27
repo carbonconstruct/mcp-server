@@ -1,46 +1,22 @@
-import { IncomingMessage, ServerResponse } from "node:http";
 import { Transport } from "../shared/transport.js";
 import { JSONRPCMessage } from "../types.js";
 /**
- * Server transport for SSE: this will send messages over an SSE connection and receive messages from HTTP POST requests.
+ * Client transport for SSE: this will connect to a server using Server-Sent Events for receiving
+ * messages and make separate POST requests for sending messages.
  *
- * This transport is only available in Node.js environments.
+ * This uses the EventSource API in browsers. You can install the `eventsource` package for Node.js.
  */
-export declare class SSEServerTransport implements Transport {
-    private _endpoint;
-    private res;
-    private _sseResponse?;
-    private _sessionId;
+export declare class SSEClientTransport implements Transport {
+    private _eventSource?;
+    private _endpoint?;
+    private _abortController?;
+    private _url;
     onclose?: () => void;
     onerror?: (error: Error) => void;
     onmessage?: (message: JSONRPCMessage) => void;
-    /**
-     * Creates a new SSE server transport, which will direct the client to POST messages to the relative or absolute URL identified by `_endpoint`.
-     */
-    constructor(_endpoint: string, res: ServerResponse);
-    /**
-     * Handles the initial SSE connection request.
-     *
-     * This should be called when a GET request is made to establish the SSE stream.
-     */
+    constructor(url: URL);
     start(): Promise<void>;
-    /**
-     * Handles incoming POST messages.
-     *
-     * This should be called when a POST request is made to send a message to the server.
-     */
-    handlePostMessage(req: IncomingMessage, res: ServerResponse): Promise<void>;
-    /**
-     * Handle a client message, regardless of how it arrived. This can be used to inform the server of messages that arrive via a means different than HTTP POST.
-     */
-    handleMessage(message: unknown): Promise<void>;
     close(): Promise<void>;
     send(message: JSONRPCMessage): Promise<void>;
-    /**
-     * Returns the session ID for this transport.
-     *
-     * This can be used to route incoming POST requests.
-     */
-    get sessionId(): string;
 }
 //# sourceMappingURL=sse.d.ts.map

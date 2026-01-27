@@ -1,181 +1,34 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable no-constant-binary-expression */
 /* eslint-disable @typescript-eslint/no-unused-expressions */
-import { Server } from "./index.js";
+import { Client } from "./index.js";
 import { z } from "zod";
-import { RequestSchema, NotificationSchema, ResultSchema, LATEST_PROTOCOL_VERSION, SUPPORTED_PROTOCOL_VERSIONS, CreateMessageRequestSchema, ListPromptsRequestSchema, ListResourcesRequestSchema, ListToolsRequestSchema, SetLevelRequestSchema, ErrorCode, } from "../types.js";
+import { RequestSchema, NotificationSchema, ResultSchema, LATEST_PROTOCOL_VERSION, SUPPORTED_PROTOCOL_VERSIONS, InitializeRequestSchema, ListResourcesRequestSchema, ListToolsRequestSchema, CreateMessageRequestSchema, ListRootsRequestSchema, ErrorCode, } from "../types.js";
+import { Server } from "../server/index.js";
 import { InMemoryTransport } from "../inMemory.js";
-import { Client } from "../client/index.js";
-test("should accept latest protocol version", async () => {
-    var _a;
-    let sendPromiseResolve;
-    const sendPromise = new Promise((resolve) => {
-        sendPromiseResolve = resolve;
-    });
-    const serverTransport = {
+test("should initialize with matching protocol version", async () => {
+    const clientTransport = {
         start: jest.fn().mockResolvedValue(undefined),
         close: jest.fn().mockResolvedValue(undefined),
         send: jest.fn().mockImplementation((message) => {
-            if (message.id === 1 && message.result) {
-                expect(message.result).toEqual({
-                    protocolVersion: LATEST_PROTOCOL_VERSION,
-                    capabilities: expect.any(Object),
-                    serverInfo: {
-                        name: "test server",
-                        version: "1.0",
+            var _a;
+            if (message.method === "initialize") {
+                (_a = clientTransport.onmessage) === null || _a === void 0 ? void 0 : _a.call(clientTransport, {
+                    jsonrpc: "2.0",
+                    id: message.id,
+                    result: {
+                        protocolVersion: LATEST_PROTOCOL_VERSION,
+                        capabilities: {},
+                        serverInfo: {
+                            name: "test",
+                            version: "1.0",
+                        },
                     },
                 });
-                sendPromiseResolve(undefined);
             }
             return Promise.resolve();
         }),
     };
-    const server = new Server({
-        name: "test server",
-        version: "1.0",
-    }, {
-        capabilities: {
-            prompts: {},
-            resources: {},
-            tools: {},
-            logging: {},
-        },
-    });
-    await server.connect(serverTransport);
-    // Simulate initialize request with latest version
-    (_a = serverTransport.onmessage) === null || _a === void 0 ? void 0 : _a.call(serverTransport, {
-        jsonrpc: "2.0",
-        id: 1,
-        method: "initialize",
-        params: {
-            protocolVersion: LATEST_PROTOCOL_VERSION,
-            capabilities: {},
-            clientInfo: {
-                name: "test client",
-                version: "1.0",
-            },
-        },
-    });
-    await expect(sendPromise).resolves.toBeUndefined();
-});
-test("should accept supported older protocol version", async () => {
-    var _a;
-    const OLD_VERSION = SUPPORTED_PROTOCOL_VERSIONS[1];
-    let sendPromiseResolve;
-    const sendPromise = new Promise((resolve) => {
-        sendPromiseResolve = resolve;
-    });
-    const serverTransport = {
-        start: jest.fn().mockResolvedValue(undefined),
-        close: jest.fn().mockResolvedValue(undefined),
-        send: jest.fn().mockImplementation((message) => {
-            if (message.id === 1 && message.result) {
-                expect(message.result).toEqual({
-                    protocolVersion: OLD_VERSION,
-                    capabilities: expect.any(Object),
-                    serverInfo: {
-                        name: "test server",
-                        version: "1.0",
-                    },
-                });
-                sendPromiseResolve(undefined);
-            }
-            return Promise.resolve();
-        }),
-    };
-    const server = new Server({
-        name: "test server",
-        version: "1.0",
-    }, {
-        capabilities: {
-            prompts: {},
-            resources: {},
-            tools: {},
-            logging: {},
-        },
-    });
-    await server.connect(serverTransport);
-    // Simulate initialize request with older version
-    (_a = serverTransport.onmessage) === null || _a === void 0 ? void 0 : _a.call(serverTransport, {
-        jsonrpc: "2.0",
-        id: 1,
-        method: "initialize",
-        params: {
-            protocolVersion: OLD_VERSION,
-            capabilities: {},
-            clientInfo: {
-                name: "test client",
-                version: "1.0",
-            },
-        },
-    });
-    await expect(sendPromise).resolves.toBeUndefined();
-});
-test("should handle unsupported protocol version", async () => {
-    var _a;
-    let sendPromiseResolve;
-    const sendPromise = new Promise((resolve) => {
-        sendPromiseResolve = resolve;
-    });
-    const serverTransport = {
-        start: jest.fn().mockResolvedValue(undefined),
-        close: jest.fn().mockResolvedValue(undefined),
-        send: jest.fn().mockImplementation((message) => {
-            if (message.id === 1 && message.result) {
-                expect(message.result).toEqual({
-                    protocolVersion: LATEST_PROTOCOL_VERSION,
-                    capabilities: expect.any(Object),
-                    serverInfo: {
-                        name: "test server",
-                        version: "1.0",
-                    },
-                });
-                sendPromiseResolve(undefined);
-            }
-            return Promise.resolve();
-        }),
-    };
-    const server = new Server({
-        name: "test server",
-        version: "1.0",
-    }, {
-        capabilities: {
-            prompts: {},
-            resources: {},
-            tools: {},
-            logging: {},
-        },
-    });
-    await server.connect(serverTransport);
-    // Simulate initialize request with unsupported version
-    (_a = serverTransport.onmessage) === null || _a === void 0 ? void 0 : _a.call(serverTransport, {
-        jsonrpc: "2.0",
-        id: 1,
-        method: "initialize",
-        params: {
-            protocolVersion: "invalid-version",
-            capabilities: {},
-            clientInfo: {
-                name: "test client",
-                version: "1.0",
-            },
-        },
-    });
-    await expect(sendPromise).resolves.toBeUndefined();
-});
-test("should respect client capabilities", async () => {
-    const server = new Server({
-        name: "test server",
-        version: "1.0",
-    }, {
-        capabilities: {
-            prompts: {},
-            resources: {},
-            tools: {},
-            logging: {},
-        },
-        enforceStrictCapabilities: true,
-    });
     const client = new Client({
         name: "test client",
         version: "1.0",
@@ -184,31 +37,175 @@ test("should respect client capabilities", async () => {
             sampling: {},
         },
     });
-    // Implement request handler for sampling/createMessage
-    client.setRequestHandler(CreateMessageRequestSchema, async (request) => {
-        // Mock implementation of createMessage
-        return {
-            model: "test-model",
-            role: "assistant",
-            content: {
-                type: "text",
-                text: "This is a test response",
+    await client.connect(clientTransport);
+    // Should have sent initialize with latest version
+    expect(clientTransport.send).toHaveBeenCalledWith(expect.objectContaining({
+        method: "initialize",
+        params: expect.objectContaining({
+            protocolVersion: LATEST_PROTOCOL_VERSION,
+        }),
+    }));
+});
+test("should initialize with supported older protocol version", async () => {
+    const OLD_VERSION = SUPPORTED_PROTOCOL_VERSIONS[1];
+    const clientTransport = {
+        start: jest.fn().mockResolvedValue(undefined),
+        close: jest.fn().mockResolvedValue(undefined),
+        send: jest.fn().mockImplementation((message) => {
+            var _a;
+            if (message.method === "initialize") {
+                (_a = clientTransport.onmessage) === null || _a === void 0 ? void 0 : _a.call(clientTransport, {
+                    jsonrpc: "2.0",
+                    id: message.id,
+                    result: {
+                        protocolVersion: OLD_VERSION,
+                        capabilities: {},
+                        serverInfo: {
+                            name: "test",
+                            version: "1.0",
+                        },
+                    },
+                });
+            }
+            return Promise.resolve();
+        }),
+    };
+    const client = new Client({
+        name: "test client",
+        version: "1.0",
+    }, {
+        capabilities: {
+            sampling: {},
+        },
+    });
+    await client.connect(clientTransport);
+    // Connection should succeed with the older version
+    expect(client.getServerVersion()).toEqual({
+        name: "test",
+        version: "1.0",
+    });
+});
+test("should reject unsupported protocol version", async () => {
+    const clientTransport = {
+        start: jest.fn().mockResolvedValue(undefined),
+        close: jest.fn().mockResolvedValue(undefined),
+        send: jest.fn().mockImplementation((message) => {
+            var _a;
+            if (message.method === "initialize") {
+                (_a = clientTransport.onmessage) === null || _a === void 0 ? void 0 : _a.call(clientTransport, {
+                    jsonrpc: "2.0",
+                    id: message.id,
+                    result: {
+                        protocolVersion: "invalid-version",
+                        capabilities: {},
+                        serverInfo: {
+                            name: "test",
+                            version: "1.0",
+                        },
+                    },
+                });
+            }
+            return Promise.resolve();
+        }),
+    };
+    const client = new Client({
+        name: "test client",
+        version: "1.0",
+    }, {
+        capabilities: {
+            sampling: {},
+        },
+    });
+    await expect(client.connect(clientTransport)).rejects.toThrow("Server's protocol version is not supported: invalid-version");
+    expect(clientTransport.close).toHaveBeenCalled();
+});
+test("should respect server capabilities", async () => {
+    const server = new Server({
+        name: "test server",
+        version: "1.0",
+    }, {
+        capabilities: {
+            resources: {},
+            tools: {},
+        },
+    });
+    server.setRequestHandler(InitializeRequestSchema, (_request) => ({
+        protocolVersion: LATEST_PROTOCOL_VERSION,
+        capabilities: {
+            resources: {},
+            tools: {},
+        },
+        serverInfo: {
+            name: "test",
+            version: "1.0",
+        },
+    }));
+    server.setRequestHandler(ListResourcesRequestSchema, () => ({
+        resources: [],
+    }));
+    server.setRequestHandler(ListToolsRequestSchema, () => ({
+        tools: [],
+    }));
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    const client = new Client({
+        name: "test client",
+        version: "1.0",
+    }, {
+        capabilities: {
+            sampling: {},
+        },
+        enforceStrictCapabilities: true,
+    });
+    await Promise.all([
+        client.connect(clientTransport),
+        server.connect(serverTransport),
+    ]);
+    // Server supports resources and tools, but not prompts
+    expect(client.getServerCapabilities()).toEqual({
+        resources: {},
+        tools: {},
+    });
+    // These should work
+    await expect(client.listResources()).resolves.not.toThrow();
+    await expect(client.listTools()).resolves.not.toThrow();
+    // This should throw because prompts are not supported
+    await expect(client.listPrompts()).rejects.toThrow("Server does not support prompts");
+});
+test("should respect client notification capabilities", async () => {
+    const server = new Server({
+        name: "test server",
+        version: "1.0",
+    }, {
+        capabilities: {},
+    });
+    const client = new Client({
+        name: "test client",
+        version: "1.0",
+    }, {
+        capabilities: {
+            roots: {
+                listChanged: true,
             },
-        };
+        },
     });
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     await Promise.all([
         client.connect(clientTransport),
         server.connect(serverTransport),
     ]);
-    expect(server.getClientCapabilities()).toEqual({ sampling: {} });
-    // This should work because sampling is supported by the client
-    await expect(server.createMessage({
-        messages: [],
-        maxTokens: 10,
-    })).resolves.not.toThrow();
-    // This should still throw because roots are not supported by the client
-    await expect(server.listRoots()).rejects.toThrow(/^Client does not support/);
+    // This should work because the client has the roots.listChanged capability
+    await expect(client.sendRootsListChanged()).resolves.not.toThrow();
+    // Create a new client without the roots.listChanged capability
+    const clientWithoutCapability = new Client({
+        name: "test client without capability",
+        version: "1.0",
+    }, {
+        capabilities: {},
+        enforceStrictCapabilities: true,
+    });
+    await clientWithoutCapability.connect(clientTransport);
+    // This should throw because the client doesn't have the roots.listChanged capability
+    await expect(clientWithoutCapability.sendRootsListChanged()).rejects.toThrow(/^Client does not support/);
 });
 test("should respect server notification capabilities", async () => {
     const server = new Server({
@@ -217,48 +214,55 @@ test("should respect server notification capabilities", async () => {
     }, {
         capabilities: {
             logging: {},
+            resources: {
+                listChanged: true,
+            },
         },
-        enforceStrictCapabilities: true,
+    });
+    const client = new Client({
+        name: "test client",
+        version: "1.0",
+    }, {
+        capabilities: {},
     });
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-    await server.connect(serverTransport);
-    // This should work because logging is supported by the server
-    await expect(server.sendLoggingMessage({
-        level: "info",
-        data: "Test log message",
-    })).resolves.not.toThrow();
-    // This should throw because resource notificaitons are not supported by the server
-    await expect(server.sendResourceUpdated({ uri: "test://resource" })).rejects.toThrow(/^Server does not support/);
+    await Promise.all([
+        client.connect(clientTransport),
+        server.connect(serverTransport),
+    ]);
+    // These should work because the server has the corresponding capabilities
+    await expect(server.sendLoggingMessage({ level: "info", data: "Test" })).resolves.not.toThrow();
+    await expect(server.sendResourceListChanged()).resolves.not.toThrow();
+    // This should throw because the server doesn't have the tools capability
+    await expect(server.sendToolListChanged()).rejects.toThrow("Server does not support notifying of tool list changes");
 });
 test("should only allow setRequestHandler for declared capabilities", () => {
-    const server = new Server({
-        name: "test server",
+    const client = new Client({
+        name: "test client",
         version: "1.0",
     }, {
         capabilities: {
-            prompts: {},
-            resources: {},
+            sampling: {},
         },
     });
-    // These should work because the capabilities are declared
+    // This should work because sampling is a declared capability
     expect(() => {
-        server.setRequestHandler(ListPromptsRequestSchema, () => ({ prompts: [] }));
-    }).not.toThrow();
-    expect(() => {
-        server.setRequestHandler(ListResourcesRequestSchema, () => ({
-            resources: [],
+        client.setRequestHandler(CreateMessageRequestSchema, () => ({
+            model: "test-model",
+            role: "assistant",
+            content: {
+                type: "text",
+                text: "Test response",
+            },
         }));
     }).not.toThrow();
-    // These should throw because the capabilities are not declared
+    // This should throw because roots listing is not a declared capability
     expect(() => {
-        server.setRequestHandler(ListToolsRequestSchema, () => ({ tools: [] }));
-    }).toThrow(/^Server does not support tools/);
-    expect(() => {
-        server.setRequestHandler(SetLevelRequestSchema, () => ({}));
-    }).toThrow(/^Server does not support logging/);
+        client.setRequestHandler(ListRootsRequestSchema, () => ({}));
+    }).toThrow("Client does not support roots capability");
 });
 /*
-  Test that custom request/notification/result schemas can be used with the Server class.
+  Test that custom request/notification/result schemas can be used with the Client class.
   */
 test("should typecheck", () => {
     const GetWeatherRequestSchema = RequestSchema.extend({
@@ -287,59 +291,55 @@ test("should typecheck", () => {
         temperature: z.number(),
         conditions: z.string(),
     });
-    // Create a typed Server for weather data
-    const weatherServer = new Server({
-        name: "WeatherServer",
+    // Create a typed Client for weather data
+    const weatherClient = new Client({
+        name: "WeatherClient",
         version: "1.0.0",
     }, {
         capabilities: {
-            prompts: {},
-            resources: {},
-            tools: {},
-            logging: {},
+            sampling: {},
         },
     });
     // Typecheck that only valid weather requests/notifications/results are allowed
-    weatherServer.setRequestHandler(GetWeatherRequestSchema, (request) => {
-        return {
-            temperature: 72,
-            conditions: "sunny",
-        };
-    });
-    weatherServer.setNotificationHandler(WeatherForecastNotificationSchema, (notification) => {
-        console.log(`Weather alert: ${notification.params.message}`);
-    });
+    false &&
+        weatherClient.request({
+            method: "weather/get",
+            params: {
+                city: "Seattle",
+            },
+        }, WeatherResultSchema);
+    false &&
+        weatherClient.notification({
+            method: "weather/alert",
+            params: {
+                severity: "warning",
+                message: "Storm approaching",
+            },
+        });
 });
-test("should handle server cancelling a request", async () => {
+test("should handle client cancelling a request", async () => {
     const server = new Server({
         name: "test server",
         version: "1.0",
     }, {
         capabilities: {
-            sampling: {},
+            resources: {},
         },
     });
+    // Set up server to delay responding to listResources
+    server.setRequestHandler(ListResourcesRequestSchema, async (request, extra) => {
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        return {
+            resources: [],
+        };
+    });
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     const client = new Client({
         name: "test client",
         version: "1.0",
     }, {
-        capabilities: {
-            sampling: {},
-        },
+        capabilities: {},
     });
-    // Set up client to delay responding to createMessage
-    client.setRequestHandler(CreateMessageRequestSchema, async (_request, extra) => {
-        await new Promise((resolve) => setTimeout(resolve, 1000));
-        return {
-            model: "test",
-            role: "assistant",
-            content: {
-                type: "text",
-                text: "Test response",
-            },
-        };
-    });
-    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     await Promise.all([
         client.connect(clientTransport),
         server.connect(serverTransport),
@@ -347,15 +347,12 @@ test("should handle server cancelling a request", async () => {
     // Set up abort controller
     const controller = new AbortController();
     // Issue request but cancel it immediately
-    const createMessagePromise = server.createMessage({
-        messages: [],
-        maxTokens: 10,
-    }, {
+    const listResourcesPromise = client.listResources(undefined, {
         signal: controller.signal,
     });
     controller.abort("Cancelled by test");
     // Request should be rejected
-    await expect(createMessagePromise).rejects.toBe("Cancelled by test");
+    await expect(listResourcesPromise).rejects.toBe("Cancelled by test");
 });
 test("should handle request timeout", async () => {
     const server = new Server({
@@ -363,45 +360,33 @@ test("should handle request timeout", async () => {
         version: "1.0",
     }, {
         capabilities: {
-            sampling: {},
+            resources: {},
         },
     });
-    // Set up client that delays responses
+    // Set up server with a delayed response
+    server.setRequestHandler(ListResourcesRequestSchema, async (_request, extra) => {
+        const timer = new Promise((resolve) => {
+            const timeout = setTimeout(resolve, 100);
+            extra.signal.addEventListener("abort", () => clearTimeout(timeout));
+        });
+        await timer;
+        return {
+            resources: [],
+        };
+    });
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     const client = new Client({
         name: "test client",
         version: "1.0",
     }, {
-        capabilities: {
-            sampling: {},
-        },
+        capabilities: {},
     });
-    client.setRequestHandler(CreateMessageRequestSchema, async (_request, extra) => {
-        await new Promise((resolve, reject) => {
-            const timeout = setTimeout(resolve, 100);
-            extra.signal.addEventListener("abort", () => {
-                clearTimeout(timeout);
-                reject(extra.signal.reason);
-            });
-        });
-        return {
-            model: "test",
-            role: "assistant",
-            content: {
-                type: "text",
-                text: "Test response",
-            },
-        };
-    });
-    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     await Promise.all([
         client.connect(clientTransport),
         server.connect(serverTransport),
     ]);
     // Request with 0 msec timeout should fail immediately
-    await expect(server.createMessage({
-        messages: [],
-        maxTokens: 10,
-    }, { timeout: 0 })).rejects.toMatchObject({
+    await expect(client.listResources(undefined, { timeout: 0 })).rejects.toMatchObject({
         code: ErrorCode.RequestTimeout,
     });
 });
